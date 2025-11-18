@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#f8f9fa">
+    <title>Blow to Reveal ✨</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --bg-primary: #f8f9fa;
+            --bg-glass: rgba(255, 255, 255, 0.7);
+            --accent-teal: #64ffda;
+            --accent-pink: #ff6b9d;
+            --text-primary: #2c3e50;
+            --text-secondary: #7f8c8d;
+            --fog-color: rgba(255, 255, 255, 0.95);
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.08);
+            --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.12);
+            --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.16);
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            position: fixed;
+            font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Glassmorphism card */
+        .card {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            aspect-ratio: 3/4;
+            background: var(--bg-glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 32px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            transform: translate3d(0, 0, 0);
+            will-change: transform;
+        }
+
+        /* Idol image */
+        #idol {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transform: translate3d(0, 0, 0) scale(0.96);
+            transition: opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1),
+                        transform 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+            will-change: opacity, transform;
+        }
+
+        #idol.revealed {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+        }
+
+        /* Fog overlay */
+        #fog {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--fog-color);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            opacity: 1;
+            transition: opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 2;
+            pointer-events: none;
+            transform: translate3d(0, 0, 0);
+            will-change: opacity;
+        }
+
+        #fog.clearing {
+            opacity: 0;
+        }
+
+        /* Instruction text */
+        .instruction {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) translate3d(0, 0, 0);
+            font-size: clamp(18px, 5vw, 22px);
+            font-weight: 600;
+            color: var(--text-primary);
+            text-align: center;
+            padding: 0 30px;
+            z-index: 3;
+            opacity: 1;
+            transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            will-change: opacity;
+            line-height: 1.5;
+        }
+
+        .instruction.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Sparkles container */
+        #sparkles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 4;
+            opacity: 0;
+        }
+
+        .sparkle {
+            position: absolute;
+            font-size: 24px;
+            opacity: 0;
+            transform: translate3d(0, 0, 0) scale(0);
+            will-change: transform, opacity;
+        }
+
+        .sparkle.animate {
+            animation: sparkleFloat 1.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        @keyframes sparkleFloat {
+            0% {
+                opacity: 0;
+                transform: translate3d(0, 0, 0) scale(0) rotate(0deg);
+            }
+            30% {
+                opacity: 1;
+                transform: translate3d(var(--tx), var(--ty), 0) scale(1.2) rotate(180deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translate3d(calc(var(--tx) * 2), calc(var(--ty) * 2), 0) scale(0.5) rotate(360deg);
+            }
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 14px 32px;
+            border-radius: 24px;
+            border: none;
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: var(--shadow-sm);
+            transform: translate3d(0, 0, 0);
+            will-change: transform;
+            touch-action: manipulation;
+        }
+
+        .btn:active {
+            transform: translate3d(0, 2px, 0) scale(0.97);
+        }
+
+        #enableMicBtn {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translate3d(0, 0, 0);
+            background: rgba(100, 255, 218, 0.9);
+            color: var(--text-primary);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        #enableMicBtn.show {
+            opacity: 1;
+            pointer-events: auto;
+            animation: fadeInUp 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        #fallbackRevealBtn {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translate3d(0, 0, 0);
+            background: rgba(255, 107, 157, 0.9);
+            color: white;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        #fallbackRevealBtn.show {
+            opacity: 1;
+            pointer-events: auto;
+            animation: fadeInUp 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translate3d(0, 20px, 0);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translate3d(0, 0, 0);
+            }
+        }
+
+        /* Message and Next button */
+        .message-container {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translate3d(0, 0, 0);
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 6;
+            max-width: 90%;
+        }
+
+        .message-container.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        #message {
+            font-size: clamp(16px, 4.5vw, 20px);
+            font-weight: 600;
+            color: #ffffff;
+            margin-bottom: 20px;
+            line-height: 1.5;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        #nextBtn {
+            background: linear-gradient(135deg, #64ffda, #4ecdc4);
+            color: var(--text-primary);
+            box-shadow: var(--shadow-md);
+        }
+
+        #nextBtn:hover {
+            box-shadow: var(--shadow-lg);
+            transform: translate3d(0, -2px, 0);
+        }
+
+        /* Reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+
+            #fog {
+                transition: opacity 0.5s ease;
+            }
+
+            #idol {
+                transition: opacity 0.5s ease;
+            }
+        }
+
+        /* Accessibility */
+        .btn:focus-visible {
+            outline: 3px solid var(--accent-teal);
+            outline-offset: 2px;
+        }
+
+        /* Loading state */
+        .loading {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(100, 255, 218, 0.3);
+            border-top-color: var(--accent-teal);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            opacity: 0;
+            z-index: 10;
+        }
+
+        .loading.active {
+            opacity: 1;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <img id="idol" src="sehun.jpg" alt="Sehun">
+            <div id="fog"></div>
+            <div class="instruction" id="instruction">
+                Blow softly to reveal your surprise, My Ridha 🍓
+            </div>
+            <div id="sparkles"></div>
+        </div>
+
+        <button id="enableMicBtn" class="btn" aria-label="Enable microphone">
+            Enable Mic 🎤
+        </button>
+
+        <button id="fallbackRevealBtn" class="btn" aria-label="Tap to reveal">
+            Tap to Reveal ✨
+        </button>
+
+        <div class="message-container" id="messageContainer">
+            <div id="message">Ridha, My Honey, SEHUN COME FOR U!!!💗✨</div>
+            <a href="page7.html" id="nextBtn" class="btn">Next →</a>
+        </div>
+
+        <div class="loading" id="loading"></div>
+    </div>
+
+    <script>
+        /*
+         * BLOW DETECTION TUNING:
+         * - BLOW_THRESHOLD: Volume level to detect blow (0-1 range). Higher = harder blow needed.
+         *   Default: 0.15. Adjust 0.1-0.3 based on device sensitivity.
+         * - BLOW_DURATION: Sustained time above threshold in ms to confirm blow.
+         *   Default: 300ms. Range: 200-500ms.
+         * - SMOOTHING: Exponential moving average factor (0-1). Higher = more smoothing.
+         *   Default: 0.7. Range: 0.6-0.85.
+         */
+
+        const BLOW_THRESHOLD = 0.15;
+        const BLOW_DURATION = 300;
+        const SMOOTHING = 0.7;
+
+        // Elements
+        const idol = document.getElementById('idol');
+        const fog = document.getElementById('fog');
+        const instruction = document.getElementById('instruction');
+        const sparkles = document.getElementById('sparkles');
+        const enableMicBtn = document.getElementById('enableMicBtn');
+        const fallbackRevealBtn = document.getElementById('fallbackRevealBtn');
+        const messageContainer = document.getElementById('messageContainer');
+        const loading = document.getElementById('loading');
+
+        // State
+        let audioContext;
+        let analyser;
+        let microphone;
+        let dataArray;
+        let rafId;
+        let isRevealed = false;
+        let blowStartTime = 0;
+        let smoothedVolume = 0;
+        let prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        // Check mic support
+        const hasMicSupport = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+
+        // Initialize
+        if (hasMicSupport) {
+            enableMicBtn.classList.add('show');
+            enableMicBtn.addEventListener('click', requestMicPermission);
+        } else {
+            showFallback();
+        }
+
+        fallbackRevealBtn.addEventListener('click', revealImage);
+
+        // Request microphone permission
+        async function requestMicPermission() {
+            try {
+                loading.classList.add('active');
+                enableMicBtn.style.opacity = '0';
+
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: false
+                    } 
+                });
+
+                loading.classList.remove('active');
+                enableMicBtn.classList.remove('show');
+                
+                setupAudioProcessing(stream);
+                instruction.textContent = 'Blow gently into your mic... 💨';
+            } catch (error) {
+                console.error('Mic permission denied:', error);
+                loading.classList.remove('active');
+                showFallback();
+            }
+        }
+
+        // Setup audio processing
+        function setupAudioProcessing(stream) {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            analyser = audioContext.createAnalyser();
+            microphone = audioContext.createMediaStreamSource(stream);
+            
+            analyser.fftSize = 2048;
+            analyser.smoothingTimeConstant = 0.8;
+            
+            microphone.connect(analyser);
+            
+            const bufferLength = analyser.fftSize;
+            dataArray = new Uint8Array(bufferLength);
+            
+            detectBlow();
+        }
+
+        // Blow detection loop
+        function detectBlow() {
+            if (isRevealed) return;
+            
+            rafId = requestAnimationFrame(detectBlow);
+            
+            analyser.getByteTimeDomainData(dataArray);
+            
+            // Calculate RMS volume
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) {
+                const normalized = (dataArray[i] - 128) / 128;
+                sum += normalized * normalized;
+            }
+            const rms = Math.sqrt(sum / dataArray.length);
+            
+            // Smooth volume with exponential moving average
+            smoothedVolume = (SMOOTHING * smoothedVolume) + ((1 - SMOOTHING) * rms);
+            
+            // Debug (uncomment to tune threshold)
+            // console.log('Volume:', smoothedVolume.toFixed(3));
+            
+            // Detect sustained blow
+            const now = Date.now();
+            
+            if (smoothedVolume > BLOW_THRESHOLD) {
+                if (blowStartTime === 0) {
+                    blowStartTime = now;
+                }
+                
+                const blowDuration = now - blowStartTime;
+                
+                if (blowDuration >= BLOW_DURATION) {
+                    console.log('Blow detected! Duration:', blowDuration);
+                    revealImage();
+                }
+            } else {
+                blowStartTime = 0;
+            }
+        }
+
+        // Reveal image
+        function revealImage() {
+            if (isRevealed) return;
+            isRevealed = true;
+            
+            // Stop audio processing
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+            }
+            if (microphone) {
+                microphone.disconnect();
+            }
+            if (audioContext) {
+                audioContext.close();
+            }
+            
+            // Hide controls
+            instruction.classList.add('hidden');
+            enableMicBtn.classList.remove('show');
+            fallbackRevealBtn.classList.remove('show');
+            
+            // Reveal animations
+            fog.classList.add('clearing');
+            idol.classList.add('revealed');
+            
+            // Vibration feedback
+            if (navigator.vibrate) {
+                navigator.vibrate([100, 50, 100]);
+            }
+            
+            // Trigger sparkles after slight delay
+            setTimeout(() => {
+                if (!prefersReducedMotion) {
+                    triggerSparkles();
+                }
+                
+                setTimeout(() => {
+                    messageContainer.classList.add('show');
+                }, 600);
+            }, 500);
+        }
+
+        // Create sparkle particles
+        function triggerSparkles() {
+            sparkles.style.opacity = '1';
+            
+            const sparkleEmojis = ['✨', '⭐', '💫', '🌟'];
+            const particleCount = 16;
+            
+            for (let i = 0; i < particleCount; i++) {
+                const sparkle = document.createElement('div');
+                sparkle.className = 'sparkle';
+                sparkle.textContent = sparkleEmojis[Math.floor(Math.random() * sparkleEmojis.length)];
+                
+                // Random position around center
+                const angle = (Math.PI * 2 * i) / particleCount;
+                const distance = 60 + Math.random() * 40;
+                const tx = Math.cos(angle) * distance;
+                const ty = Math.sin(angle) * distance;
+                
+                sparkle.style.left = '50%';
+                sparkle.style.top = '50%';
+                sparkle.style.setProperty('--tx', `${tx}px`);
+                sparkle.style.setProperty('--ty', `${ty}px`);
+                sparkle.style.animationDelay = `${i * 0.05}s`;
+                
+                sparkles.appendChild(sparkle);
+                sparkle.classList.add('animate');
+                
+                // Cleanup
+                setTimeout(() => {
+                    sparkle.remove();
+                }, 1500);
+            }
+            
+            setTimeout(() => {
+                sparkles.style.opacity = '0';
+            }, 1500);
+        }
+
+        // Show fallback button
+        function showFallback() {
+            enableMicBtn.classList.remove('show');
+            fallbackRevealBtn.classList.add('show');
+            instruction.textContent = 'Tap below to reveal your surprise, Ridha 🍓';
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (rafId) cancelAnimationFrame(rafId);
+            if (microphone) microphone.disconnect();
+            if (audioContext) audioContext.close();
+        });
+
+        // Handle reduced motion preference changes
+        window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => {
+            prefersReducedMotion = e.matches;
+        });
+    </script>
+</body>
+</html>

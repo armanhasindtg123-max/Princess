@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Make Matcha 🍵</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            position: fixed;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(to bottom, #e8f5e9, #c8e6c9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .page {
+            width: 100%;
+            max-width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 5vh 5vw;
+        }
+
+
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 3vh;
+        }
+
+        .title {
+            font-size: clamp(24px, 7vw, 32px);
+            color: #2e7d32;
+            font-weight: 700;
+            margin-bottom: 1vh;
+        }
+
+        .subtitle {
+            font-size: clamp(15px, 4vw, 18px);
+            color: #43a047;
+            font-weight: 600;
+            padding: 10px 20px;
+            background: white;
+            border-radius: 12px;
+            display: inline-block;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        /* Main area */
+        .main-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-around;
+            width: 100%;
+            max-width: 500px;
+            position: relative;
+        }
+
+        /* Powder zone */
+        .powder-zone {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 20vh;
+        }
+
+        #powder {
+            width: clamp(120px, 35vw, 160px);
+            height: auto;
+            cursor: grab;
+            filter: drop-shadow(0 4px 12px rgba(0,0,0,0.15));
+            transition: transform 0.2s;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+
+        #powder:active {
+            cursor: grabbing;
+        }
+
+        #powder.dragging {
+            position: fixed !important;
+            z-index: 9999;
+        }
+
+        #powder.poured {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s;
+        }
+
+        /* Bowl zone */
+        .bowl-zone {
+            position: relative;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 35vh;
+        }
+
+        .bowl-container {
+            position: relative;
+            width: clamp(250px, 70vw, 320px);
+            height: clamp(250px, 70vw, 320px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+/* Floating Leaves Background */
+.floating-leaves span {
+    position: fixed;
+    top: -10vh;
+    font-size: 28px;
+    opacity: 0.6;
+    animation: floatLeaf 12s linear infinite;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.floating-leaves span:nth-child(1) { left: 10%; animation-duration: 12s; }
+.floating-leaves span:nth-child(2) { left: 30%; animation-duration: 15s; animation-delay: 2s; }
+.floating-leaves span:nth-child(3) { left: 50%; animation-duration: 11s; animation-delay: 1s; }
+.floating-leaves span:nth-child(4) { left: 70%; animation-duration: 14s; animation-delay: 3s; }
+.floating-leaves span:nth-child(5) { left: 90%; animation-duration: 16s; animation-delay: 0.5s; }
+
+@keyframes floatLeaf {
+    0% { transform: translateY(-10vh) rotate(0deg); opacity: 0; }
+    20% { opacity: 0.7; }
+    100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+}
+        /* Liquid inside bowl */
+        .liquid {
+            position: absolute;
+            width: 60%;
+            height: 40%;
+            bottom: 30%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            border-radius: 50%;
+            transition: background 0.4s ease, height 0.4s ease;
+            z-index: 1;
+        }
+
+        #bowl {
+            position: relative;
+            width: 100%;
+            height: auto;
+            z-index: 2;
+            filter: drop-shadow(0 8px 16px rgba(0,0,0,0.15));
+        }
+
+        .bowl-container.shaking #bowl {
+            animation: bowlShake 0.3s;
+        }
+
+        @keyframes bowlShake {
+            0%, 100% { transform: rotate(0); }
+            25% { transform: rotate(-4deg); }
+            75% { transform: rotate(4deg); }
+        }
+
+        /* Straw */
+        #straw {
+            position: absolute;
+            width: clamp(80px, 22vw, 110px);
+            height: auto;
+            bottom: 28%;
+            right: 20%;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 3;
+            cursor: grab;
+            filter: drop-shadow(0 4px 12px rgba(0,0,0,0.15));
+            transition: transform 0.2s;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+
+        #straw.visible {
+            opacity: 1;
+            pointer-events: auto;
+            animation: strawPop 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @keyframes strawPop {
+            0% { transform: scale(0) rotate(-45deg); opacity: 0; }
+            100% { transform: scale(1) rotate(-20deg); opacity: 1; }
+        }
+
+        #straw:active {
+            cursor: grabbing;
+        }
+
+        #straw.dragging {
+            position: fixed !important;
+            z-index: 9999;
+        }
+
+        #straw.inserted {
+            transform: rotate(-20deg) !important;
+            cursor: default;
+            pointer-events: none;
+        }
+
+        /* Sparkles */
+        .sparkles {
+            position: absolute;
+            top: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            height: 60%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .sparkle {
+            position: absolute;
+            font-size: 24px;
+            opacity: 0;
+        }
+
+        .sparkle.active {
+            animation: sparkleFloat 1.2s ease-out;
+        }
+
+        @keyframes sparkleFloat {
+            0% { opacity: 0; transform: translateY(0) scale(0.5); }
+            40% { opacity: 1; transform: translateY(-40px) scale(1); }
+            100% { opacity: 0; transform: translateY(-80px) scale(0.5); }
+        }
+
+        /* Straw zone */
+        .straw-zone {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 15vh;
+        }
+
+        #strawPlaceholder {
+            width: clamp(80px, 22vw, 110px);
+            height: auto;
+            opacity: 0;
+        }
+
+        /* Progress */
+        .progress {
+            width: 90%;
+            max-width: 350px;
+            margin-top: 2vh;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .progress.visible {
+            opacity: 1;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #4caf50, #66bb6a);
+            transition: width 0.3s;
+        }
+
+        .progress-text {
+            text-align: center;
+            margin-top: 8px;
+            font-size: clamp(14px, 4vw, 16px);
+            color: #2e7d32;
+            font-weight: 700;
+        }
+
+        /* Messages */
+        .message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 25px 35px;
+            border-radius: 20px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+            font-size: clamp(18px, 5vw, 22px);
+            color: #2e7d32;
+            font-weight: 600;
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 10000;
+            max-width: 85vw;
+        }
+
+        .message.show {
+            opacity: 1;
+            animation: messageIn 0.5s;
+        }
+
+        @keyframes messageIn {
+            from { opacity: 0; transform: translate(-50%, -40%); }
+            to { opacity: 1; transform: translate(-50%, -50%); }
+        }
+
+        /* Next button */
+        .next-btn {
+            position: fixed;
+            bottom: 5vh;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 16px 50px;
+            background: linear-gradient(135deg, #4caf50, #66bb6a);
+            color: white;
+            text-decoration: none;
+            border-radius: 30px;
+            font-size: clamp(18px, 5vw, 22px);
+            font-weight: 700;
+            box-shadow: 0 4px 16px rgba(76,175,80,0.4);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 10000;
+        }
+
+        .next-btn.show {
+            opacity: 1;
+            pointer-events: auto;
+            animation: messageIn 0.5s;
+        }
+
+        .next-btn:active {
+            transform: translateX(-50%) scale(0.95);
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div class="header">
+            <div class="title">Make Your Matcha</div>
+            <div class="subtitle" id="instruction">Drag powder to bowl</div>
+        </div>
+
+        <div class="main-area">
+            <div class="powder-zone">
+                <img src="powder.png" id="powder" draggable="false">
+            </div>
+
+            <div class="bowl-zone">
+                <div class="bowl-container" id="bowlContainer">
+                    <div class="liquid" id="liquid"></div>
+                    <img src="bowl.png" id="bowl" draggable="false">
+                    
+                    <div class="sparkles">
+                        <div class="sparkle" style="top: 20%; left: 25%;">✨</div>
+                        <div class="sparkle" style="top: 25%; right: 25%;">⭐</div>
+                        <div class="sparkle" style="top: 40%; left: 50%; transform: translateX(-50%);">💫</div>
+                    </div>
+                    
+                    <img src="straw.png" id="straw" draggable="false">
+                </div>
+            </div>
+
+            <div class="straw-zone">
+                <!-- Empty placeholder zone -->
+            </div>
+        </div>
+
+        <div class="progress" id="progress">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-text" id="progressText"></div>
+        </div>
+    </div>
+
+    <div class="message" id="message"></div>
+    <a href="page6.html" class="next-btn" id="nextBtn">Next →</a>
+
+    <script>
+        const powder = document.getElementById('powder');
+        const bowl = document.getElementById('bowl');
+        const bowlContainer = document.getElementById('bowlContainer');
+        const liquid = document.getElementById('liquid');
+        const straw = document.getElementById('straw');
+        const instruction = document.getElementById('instruction');
+        const progress = document.getElementById('progress');
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        const message = document.getElementById('message');
+        const nextBtn = document.getElementById('nextBtn');
+        const sparkles = document.querySelectorAll('.sparkle');
+
+        let step = 1; // 1=pour, 2=shake, 3=drink
+        let shakeCount = 0;
+        const shakesNeeded = 20;
+        let dragElement = null;
+        let offsetX = 0, offsetY = 0;
+
+        // Drag system
+        [powder, straw].forEach(el => {
+            el.addEventListener('mousedown', startDrag);
+            el.addEventListener('touchstart', startDrag);
+        });
+
+        document.addEventListener('mousemove', drag);
+        document.addEventListener('touchmove', drag, {passive: false});
+        document.addEventListener('mouseup', endDrag);
+        document.addEventListener('touchend', endDrag);
+
+        function startDrag(e) {
+            const el = e.target;
+            
+            if (el === powder && step !== 1) return;
+            if (el === straw && (step !== 3 || straw.classList.contains('inserted'))) return;
+            
+            e.preventDefault();
+            dragElement = el;
+            
+            const touch = e.touches ? e.touches[0] : e;
+            const rect = el.getBoundingClientRect();
+            offsetX = touch.clientX - rect.left - rect.width/2;
+            offsetY = touch.clientY - rect.top - rect.height/2;
+            
+            el.classList.add('dragging');
+        }
+
+        function drag(e) {
+            if (!dragElement) return;
+            e.preventDefault();
+            
+            const touch = e.touches ? e.touches[0] : e;
+            dragElement.style.position = 'fixed';
+            dragElement.style.left = (touch.clientX - offsetX) + 'px';
+            dragElement.style.top = (touch.clientY - offsetY) + 'px';
+            dragElement.style.transform = 'translate(-50%, -50%)';
+        }
+
+        function endDrag() {
+            if (!dragElement) return;
+            
+            const dragRect = dragElement.getBoundingClientRect();
+            const bowlRect = bowl.getBoundingClientRect();
+            
+            const overlap = !(dragRect.right < bowlRect.left || 
+                            dragRect.left > bowlRect.right || 
+                            dragRect.bottom < bowlRect.top || 
+                            dragRect.top > bowlRect.bottom);
+            
+            if (overlap && dragElement === powder && step === 1) {
+                powder.classList.add('poured');
+                setTimeout(startShaking, 500);
+            } else if (overlap && dragElement === straw && step === 3) {
+                straw.classList.add('inserted');
+                startDrinking();
+            } else {
+                resetDrag(dragElement);
+            }
+            
+            dragElement.classList.remove('dragging');
+            dragElement = null;
+        }
+
+        function resetDrag(el) {
+            el.style.position = '';
+            el.style.left = '';
+            el.style.top = '';
+            el.style.transform = '';
+        }
+
+        function startShaking() {
+            step = 2;
+            instruction.textContent = 'Shake phone to mix';
+            progress.classList.add('visible');
+
+            if (window.DeviceMotionEvent) {
+                if (typeof DeviceMotionEvent.requestPermission === 'function') {
+                    instruction.innerHTML = 'Tap here to enable shake';
+                    instruction.style.cursor = 'pointer';
+                    instruction.onclick = () => {
+                        DeviceMotionEvent.requestPermission().then(r => {
+                            if (r === 'granted') {
+                                window.addEventListener('devicemotion', shake);
+                                instruction.textContent = 'Shake phone to mix';
+                                instruction.style.cursor = 'default';
+                                instruction.onclick = null;
+                            }
+                        });
+                    };
+                } else {
+                    window.addEventListener('devicemotion', shake);
+                }
+            } else {
+                instruction.textContent = 'Click bowl to mix';
+                bowl.onclick = () => {
+                    if (step === 2) {
+                        shakeCount += 2;
+                        updateShake();
+                    }
+                };
+            }
+        }
+
+        let lastShake = 0;
+        function shake(e) {
+            if (step !== 2) return;
+            
+            const acc = e.accelerationIncludingGravity;
+            const total = Math.abs(acc.x) + Math.abs(acc.y) + Math.abs(acc.z);
+            const now = Date.now();
+            
+            if (total > 30 && now - lastShake > 200) {
+                lastShake = now;
+                shakeCount++;
+                
+                bowlContainer.classList.add('shaking');
+                setTimeout(() => bowlContainer.classList.remove('shaking'), 300);
+                
+                if (shakeCount % 5 === 0) {
+                    sparkles.forEach((s, i) => {
+                        setTimeout(() => {
+                            s.classList.add('active');
+                            setTimeout(() => s.classList.remove('active'), 1200);
+                        }, i * 100);
+                    });
+                }
+                
+                updateShake();
+                vibrate(50);
+            }
+        }
+
+        function updateShake() {
+            const p = Math.min(shakeCount / shakesNeeded, 1);
+            
+            // Color transition white -> green
+            const r = Math.round(255 - 128 * p);
+            const g = Math.round(255 - 49 * p);
+            const b = Math.round(255 - 154 * p);
+            liquid.style.background = `rgb(${r}, ${g}, ${b})`;
+            
+            progressFill.style.width = (p * 100) + '%';
+            progressText.textContent = Math.round(p * 100) + '%';
+            
+            if (p >= 1) {
+                setTimeout(() => {
+                    step = 3;
+                    instruction.textContent = 'Drag straw to bowl';
+                    progress.classList.remove('visible');
+                    straw.classList.add('visible');
+                    vibrate([100, 50, 100]);
+                }, 300);
+            }
+        }
+
+        function startDrinking() {
+            instruction.textContent = 'Drinking...';
+            let h = 40;
+            
+            const drink = setInterval(() => {
+                h -= 0.8;
+                liquid.style.height = h + '%';
+                
+                if (h <= 0) {
+                    clearInterval(drink);
+                    finish();
+                }
+            }, 50);
+        }
+
+        function finish() {
+            instruction.style.opacity = '0';
+            message.textContent = 'You drank all, my good girl 🍵💚✨';
+            message.classList.add('show');
+            
+            setTimeout(() => {
+                nextBtn.classList.add('show');
+            }, 1500);
+            
+            vibrate([100, 50, 100, 50, 100]);
+        }
+
+        function vibrate(p) {
+            if (navigator.vibrate) navigator.vibrate(p);
+        }
+    </script>
+</body>
+</html>
